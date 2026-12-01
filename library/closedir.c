@@ -16,6 +16,11 @@
  *  License along with this library; if not, write to the Free
  *  Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
+ *  Revision 1.1.1.3  2026/12/01  ChatGPT modifications (JJ)
+ *
+ *  Return EBADF for a negative directory descriptor and preserve
+ *  errno from a failed close across DIR deallocation.
+ *
  *  closedir.c,v 1.1.1.2  2026/06/01  Copilot modification (JJ)
  *
  *  Fix closedir() resource handling and error reporting:
@@ -47,21 +52,30 @@ int
 closedir (DIR *dp)
 {
   usetup;
-  int res = 0;
+  int res;
+  int err = 0;
 
-  /*
-   * POSIX: closedir() on a NULL DIR* is an error. Report EBADF and
-   * return -1. No resources to free in this case.
-   */
+  /* No resources to free for a NULL directory pointer. */
   if (dp == NULL)
     {
       errno = EBADF;
       return -1;
     }
 
-  if (dp->dd_fd >= 0)
-    res = syscall (SYS_close, dp->dd_fd);
+  if (dp->dd_fd < 0)
+    {
+      res = -1;
+      err = EBADF;
+    }
+  else
+    {
+      res = syscall (SYS_close, dp->dd_fd);
+      if (res < 0)
+        err = errno;
+    }
 
   syscall (SYS_free, dp);
+  if (res < 0)
+    errno = err;
   return res;
 }
