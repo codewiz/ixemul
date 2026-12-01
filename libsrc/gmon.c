@@ -31,6 +31,14 @@
  * SUCH DAMAGE.
  */
 
+/*
+ * Revision 1.1  2026/11/30  Bernie Innocenti
+ *
+ * Replace the multiline assembler string with concatenated string
+ * literals for compatibility with modern GCC. Preserve the original
+ * assembler instructions and GCC 2.95.3 compatibility.
+ */
+
 #include <unistd.h>
 
 #include <stdio.h>
