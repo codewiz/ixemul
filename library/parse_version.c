@@ -1,3 +1,18 @@
+/*
+ * Revision 1.2  2026/11/30  Bernie Innocenti
+ *
+ *  Replace multiline string literals with concatenated strings
+ *  for compatibility with modern GCC.
+ *  Include <stdlib.h> for the exit() declaration.
+ *  Preserve the generated version.h output.
+ *
+ * Revision 1.1  2026/04/07 Copilot modifications (JJ)
+ *
+ *  Correct the relative path to version.in according to the
+ *  source directory passed as a command-line argument.
+ *
+ */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
