@@ -1,4 +1,13 @@
 /*
+ * Revision 1.4  2026/11/30  Bernie Innocenti
+ *
+ *  Modernize multiline assembler strings for modern GCC.
+ *  Preserve ENTRY and exec_entry using the used attribute on
+ *  GCC 3.1 and later. Prevent optimization of constructor list
+ *  traversal with an assembler barrier.
+ *  Correct main and ENTRY prototypes and the DOSBase type.
+ *  Retain the GCC 2.95.3 startup path.
+ *
  * Revision 1.3  2026/11/25  ChatGPT modifications (JJ)
  *
  *  Lower the constructor/destructor startup version guard to GCC 3.
