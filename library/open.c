@@ -18,6 +18,13 @@
  *  Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  * 
  *
+ *  Revision 1.12  2026/12/01  ChatGPT modifications (JJ)
+ *
+ *    Check the descriptor type before testing for a NIL: handle.
+ *    Propagate late __fstat() failures through the normal close path.
+ *    Keep signals masked until truncation and append setup are done.
+ *    Protect failed open rollback with the library base lock.
+ *
  *  Revision 1.11  2026/11/22  ChatGPT modifications (JJ)
  *
  *    Skip O_TRUNC ftruncate() for NIL: and /dev/null handles.
@@ -380,7 +387,11 @@ open(char *name, int mode, int perms)
 ret_ok:
   /* ok, we're almost done. If desired, init the stat buffer to the
    * information we can get from an open file descriptor */
-  if (late_stat) __fstat (f);
+  if (late_stat && __fstat (f) < 0)
+    {
+      error = errno;
+      goto opened_error;
+    }
   
   /* if the file qualifies, try to change it into a DTYPE_MEM file */
   if (!late_stat && f->f_type == DTYPE_FILE 
@@ -412,22 +423,14 @@ ret_ok:
 	  }
     }
 
-  syscall (SYS_sigsetmask, omask);
-
-  if (error)
-    {
-      errno = error;
-      KPRINTF (("&errno = %lx, errno = %ld\n", &errno, errno));
-    }
   if (!error && (mode & O_TRUNC) &&
-      (amode != MODE_NEWFILE) && !HANDLER_NIL(f))
+      (amode != MODE_NEWFILE) &&
+      (f->f_type != DTYPE_FILE || !HANDLER_NIL(f)))
     {
       if (syscall(SYS_ftruncate, fd, 0) < 0)
         {
-          int trunc_errno = errno;
-          (void)syscall(SYS_close, fd);
-          errno = trunc_errno;
-          return -1;
+          error = errno;
+          goto opened_error;
         }
       f->f_stb_dirty |= FSDF_UTIME;
     }
@@ -439,21 +442,28 @@ ret_ok:
     }
 
   /* return the descriptor */
+  syscall (SYS_sigsetmask, omask);
   return fd;
+
+opened_error:
+  /* The installed close handler owns the reference and resources. */
+  (void)syscall (SYS_close, fd);
+  syscall (SYS_sigsetmask, omask);
+  errno = error;
+  KPRINTF (("&errno = %lx, errno = %ld\n", &errno, errno));
+  return -1;
 
 error:
   /* End of critical section */
   ix_mutex_unlock(&open_sem);
 
-  /* free the file */
+  /* Roll back the reserved file slot under the base lock. */
+  ix_lock_base();
   u.u_ofile[fd] = 0;
   if (ptymask)
-    {
-      ix_lock_base();
-      ix.ix_ptys[ptyindex] &= ~(ptymask & IX_PTY_OPEN);
-      ix_unlock_base();
-    }
+    ix.ix_ptys[ptyindex] &= ~(ptymask & IX_PTY_OPEN);
   f->f_count--;
+  ix_unlock_base();
   syscall (SYS_sigsetmask, omask);
   errno = error;
   KPRINTF (("&errno = %lx, errno = %ld\n", &errno, errno));
