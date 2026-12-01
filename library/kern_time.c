@@ -19,6 +19,14 @@
  *  kern_time.c,v 1.1.1.1 1994/04/04 04:30:41 amiga Exp
  *
  *  kern_time.c,v
+ *
+ * Revision 1.2  2026/12/01  ChatGPT modifications (JJ)
+ *
+ *  Validate and round a local copy of setitimer() input instead of
+ *  modifying the caller's const structure. Preserve the requested
+ *  timer when input and output arguments alias. Capture the old timer
+ *  and install the new timer in one interrupt-protected section.
+ *
  * Revision 1.1.1.1  1994/04/04  04:30:41  amiga
  * Initial CVS check in.
  *
@@ -90,26 +98,33 @@ getitimer(u_int	which, struct itimerval *itv)
 int
 setitimer(u_int	which, const struct itimerval *itv, struct itimerval *oitv)
 {
+	struct itimerval new_timer, old_timer;
 	usetup;
 
 	if (which > ITIMER_PROF)
 		err_return (EINVAL);
 
-	if (oitv && getitimer(which, oitv))
-		return -1;
-	if (itv == 0)
-		return 0;
-
-	if (itimerfix((struct timeval *)&itv->it_value) || 
-	    itimerfix((struct timeval *)&itv->it_interval))
-		err_return (EINVAL);
+	if (itv != 0)
+	{
+		new_timer = *itv;
+		if (itimerfix(&new_timer.it_value) ||
+		    itimerfix(&new_timer.it_interval))
+			err_return (EINVAL);
+	}
 
 	Disable ();
-	u.u_timer[which] = *itv;
+	if (oitv)
+		old_timer = u.u_timer[which];
+	if (itv != 0)
+		u.u_timer[which] = new_timer;
 	Enable ();
+
+	if (oitv)
+		*oitv = old_timer;
 
 	return 0;
 }
+
 
 /*
  * Check that a proposed value to load into the .it_value or
