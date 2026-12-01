@@ -20,6 +20,13 @@
  *  $Id: kern_sig.c,v 1.6 1994/07/11 00:32:56 rluebbert Exp $
  * 
  *
+ * Revision 1.8  2026/12/01  ChatGPT modifications (JJ)
+ *
+ *  Validate PID lookup against the current task and both Exec task lists.
+ *  Recognize the list tail sentinel instead of testing for NULL.
+ *  Validate the native SIGINT fallback before dereferencing a task.
+ *  Keep other-task lookup and signal delivery under Forbid().
+ *
  * Revision 1.7  2026/07/23  ChatGPT modifications (JJ)
  *
  *  Added lazy installation of the SIGWINCH input.device handler.
@@ -431,58 +438,72 @@ siginit(struct user *p)
   p->p_sigignore = defaultignmask &~ sigmask(SIGCONT);
 }
 
-/*
- * This looks for the process p, validates it, and checks, whether the process
- * is currently using our signal mechanism (checks magic cookie in struct user)
+/* Caller holds Forbid() to keep a found task alive across lookup/use.
+ * Disable() protects traversal of the Exec ready and wait lists.
  */
+static struct Task *
+find_live_task(pid_t pid)
+{
+  struct List *list;
+  struct Node *node;
+  struct Task *t = NULL;
+
+  if (!pid || (pid & 1))
+    return NULL;
+
+  Disable();
+  if ((pid_t)SysBase->ThisTask == pid)
+    t = SysBase->ThisTask;
+  else
+    {
+      list = &SysBase->TaskWait;
+      for (node = list->lh_Head; node->ln_Succ; node = node->ln_Succ)
+        if ((pid_t)node == pid)
+          {
+            t = (struct Task *)node;
+            break;
+          }
+
+      if (!t)
+        {
+          list = &SysBase->TaskReady;
+          for (node = list->lh_Head; node->ln_Succ; node = node->ln_Succ)
+            if ((pid_t)node == pid)
+              {
+                t = (struct Task *)node;
+                break;
+              }
+        }
+    }
+  Enable();
+
+  if (t && t->tc_Node.ln_Type != NT_TASK &&
+      t->tc_Node.ln_Type != NT_PROCESS)
+    t = NULL;
+  return t;
+}
+
+/* Find a live task using this instance of ixemul's signal mechanism. */
 struct Task *
-pfind (pid_t p)
+pfind(pid_t p)
 {
   struct Task *t;
+  struct user *tu;
   usetup;
-  
-  if (p && !(p & 1))
+
+  if (!p)
+    return FindTask(0);
+
+  Forbid();
+  t = find_live_task(p);
+  if (t)
     {
-      /* have to check if the task really exists */
-
-      struct List *exectasklist;
-      struct Node * execnode;
-
-      Disable();
-      exectasklist = &(SysBase->TaskWait);
-      for (execnode = exectasklist->lh_Head; execnode->ln_Succ;
-           execnode = execnode->ln_Succ)
-        {
-          if ((pid_t)execnode == p)
-            break;
-        }
-      if (execnode == NULL)
-        {
-          exectasklist = &(SysBase->TaskReady);
-          for (execnode = exectasklist->lh_Head; execnode->ln_Succ;
-               execnode = execnode->ln_Succ)
-            {
-              if ((pid_t)execnode == p)
-                break;
-            }
-        }
-      Enable();
-      if (execnode == NULL)
-        return 0;
-      t = (struct Task *) p;
-      if (t->tc_Node.ln_Type == NT_TASK ||
-          t->tc_Node.ln_Type == NT_PROCESS)
-        {
-          struct user *tu = getuser(t);
-
-          if (tu && !((int)getuser(t) & 1) && tu->u_ixbase == u.u_ixbase)
-	    return t;
-	}
+      tu = getuser(t);
+      if (!tu || ((int)tu & 1) || tu->u_ixbase != u.u_ixbase)
+        t = NULL;
     }
-  else if (! p)
-    return FindTask (0);
-
-  return 0;
+  Permit();
+  return t;
 }
 
 /* ARGSUSED */
@@ -501,34 +522,40 @@ kill(pid_t pid, int signo)
 
   if (pid >= 0)
     {
-      /* kill single process */
+      /* Keep another task alive between lookup and signal delivery. */
+      Forbid();
       t = pfind(pid);
 
-      if (t == 0)
+      if (t == NULL)
         {
-	  /* there is a small chance, if pid == 0, that we may send the signal
-	   * as well. If signo == SIGINT, and pid refers to a valid Task, we send
-	   * it a SIGBREAKF_CTRL_C */
-	  if ((signo == SIGINT) && pid && !(pid & 1))
-	    {
-	      t = (struct Task *) pid;
-	      if (t->tc_Node.ln_Type == NT_TASK ||
-	          t->tc_Node.ln_Type == NT_PROCESS)
-	        {
-		  Signal (t, SIGBREAKF_CTRL_C);
-		  return 0;
-		}
-	    }
+          /* Preserve SIGINT delivery to a live native AmigaOS task. */
+          if (signo == SIGINT && (t = find_live_task(pid)) != NULL)
+            {
+              Signal(t, SIGBREAKF_CTRL_C);
+              Permit();
+              return 0;
+            }
 
+          Permit();
           errno = ESRCH;
-	  KPRINTF (("&errno = %lx, errno = %ld\n", &errno, errno));
+          KPRINTF (("&errno = %lx, errno = %ld\n", &errno, errno));
           return -1;
         }
 
-      if (signo)
-	_psignal(t, signo);
-
-      return (0);
+      /* Self-signals must retain the normal immediate delivery path. */
+      if (t == FindTask(0))
+        {
+          Permit();
+          if (signo)
+            _psignal(t, signo);
+        }
+      else
+        {
+          if (signo)
+            _psignal(t, signo);
+          Permit();
+        }
+      return 0;
     }
 
   /* signalling process groups is not (yet) implemented */  
