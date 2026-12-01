@@ -1,10 +1,85 @@
-2026-11-24  JJ
+2026-12-01  Jörgen Johansson
+
+	* library/kern_sig.c: Correct PID lookup in the current task and
+	both Exec task lists. Recognize the list tail sentinel, validate
+	the native SIGINT fallback and protect other-task lookup and
+	signal delivery with Forbid().
+
+	* library/unp.c: Check file-lock acquisition in accept() and
+	release only acquired locks. Drop the temporary listener
+	reference on error. Recheck listener and stream wait conditions
+	under Forbid() before sleeping to avoid lost wakeups.
+
+	* library/kern_time.c: Validate and round a local copy of
+	setitimer() input without modifying the caller's structure.
+	Support aliased input and output arguments and update the timer
+	in one interrupt-protected section.
+
+	* library/closedir.c: Return EBADF for a negative directory
+	descriptor and preserve errno from a failed close across DIR
+	deallocation.
+
+	* library/__open.c: Reject device components longer than 30
+	bytes before copying them into the fixed-size buffer. Restore
+	the requester window pointer according to the saved state.
+
+	* library/__load_seg.c: Guard segment cleanup against NULL and
+	unknown segment types. Copy only valid script header bytes,
+	preserve read errors and release the interpreter segment if
+	argument duplication fails.
+
+	* library/open.c: Check the descriptor type before testing for a
+	NIL: handle. Propagate late __fstat() failures through the close
+	path. Keep signals masked through truncation and append setup,
+	and protect failed open rollback with the library base lock.
+
+2026-11-30  Jörgen Johansson
+
+	* libsrc/crt0.c: Apply Bernie Innocenti's GCC compatibility
+	changes. Use concatenated assembler strings and retain ENTRY
+	and exec_entry with the used attribute on GCC 3.1 and later.
+	Prevent optimization of constructor list traversal with an
+	assembler barrier. Correct main and ENTRY prototypes and the
+	DOSBase type. Preserve the GCC 2.95.3 startup path.
+
+	* libsrc/gmon.c: Apply Bernie Innocenti's assembler string
+	compatibility fix for modern GCC without changing profiling
+	instructions.
+
+	* library/parse_version.c: Apply Bernie Innocenti's changes to
+	use concatenated string literals and include <stdlib.h> for
+	exit(). Preserve the generated version.h output.
+
+2026-11-27  Jörgen Johansson
+
+	* configure.in, configure: Use -std=gnu89 for GCC 5 and later
+	to support legacy C sources and Autoconf compiler probes.
+	Keep GCC 2.95.3 and other pre-GCC 5 versions free of the flag.
+	Integrate the corrected compiler version check in PR #2. Changes
+	contributed by Bernie Innocenti.
+
+2026-11-25  Jörgen Johansson
+
+	* libsrc/crt0.c: Lower the constructor and destructor startup
+	version guard to GCC 3. Preserve the GCC 2.95.3 startup path.
+	GCC 3-5 constructor list compatibility remains unverified.
+
+	* include/machine/ansi.h, include/stddef.h, include/stdlib.h:
+	Correct wchar_t definitions and typedef guards for GCC header
+	compatibility. Keep rune_t independent of compiler wchar_t
+	and avoid conflicting or missing wchar_t declarations.
+
+2026-11-24  Jörgen Johansson
 
 	* ixprefscheck.c: Use ssize_t for write() results, retry
-	  interrupted writes, and preserve error information during
-	  output-file cleanup.
+	interrupted writes, and preserve error information during
+	output-file cleanup.
 
-2026-11-22
+2026-11-22  Jörgen Johansson
+
+	* library/open.c: Skip O_TRUNC truncation for NIL: and /dev/null
+	handles while preserving truncation error reporting for ordinary
+	files.
 
 	* library/read.c: Return EBADF instead of EIO when a valid
 	file descriptor is not open for reading. Ensure correct
@@ -13,6 +88,12 @@
 	* library/write.c: Return EBADF instead of EIO when a valid
 	file descriptor is not open for writing. Ensure correct
 	POSIX error reporting, including zero-length writes.
+
+2026-11-21  Jörgen Johansson
+
+	* libsrc/crt0.c: Restrict the new constructor and destructor
+	list sections and startup calls to GCC 6 and later, retaining
+	the original GCC 2.95.3 startup path and assembler support.
 
 2026-11-19  Jörgen Johansson
 
