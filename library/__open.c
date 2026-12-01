@@ -15,6 +15,12 @@
  *  You should have received a copy of the GNU Library General Public
  *  License along with this library; if not, write to the Free
  *  Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+ *
+ *  Revision 1.1  2026/12/01  ChatGPT modifications (JJ)
+ *
+ *  Reject device components longer than 30 bytes before copying
+ *  them into the fixed-size buffer. Do not truncate device names.
+ *  Restore the requester window pointer based on the saved state.
  */
 
 #define _KERNEL
@@ -23,6 +29,7 @@
 
 #include <utility/tagitem.h>
 #include <dos/dostags.h>
+#include <dos/dos.h>
 
 struct open_vec {
   int action;
@@ -67,7 +74,14 @@ __open (char *name, int action)
   {
     s = (name[0] == '/') ? name + 1 : name;
     while (*s && *s != '/' && *s != ':')
+    {
+      if (p == buf + sizeof(buf) - 2)
+      {
+        SetIoErr(ERROR_INVALID_COMPONENT_NAME);
+        return 0;
+      }
       *p++ = *s++;
+    }
     *p++ = ':';
     *p = '\0';
     if (ix.ix_flags & ix_no_insert_disk_requester)
@@ -90,11 +104,11 @@ __open (char *name, int action)
       }
       else
         res = Open(name, action);
-      if (ix.ix_flags & ix_no_insert_disk_requester)
+      if (this_proc)
         this_proc->pr_WindowPtr = oldwin;
       return res;
     }
-    if (ix.ix_flags & ix_no_insert_disk_requester)
+    if (this_proc)
       this_proc->pr_WindowPtr = oldwin;
   }
 
