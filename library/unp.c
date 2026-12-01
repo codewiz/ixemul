@@ -18,6 +18,14 @@
  *
  *
  *
+ * Revision 1.11  2026/12/01  ChatGPT modifications (JJ)
+ *
+ *   Check both accept() file-lock acquisitions and release only locks
+ *   actually acquired. Drop the transient listener reference on error.
+ *   Recheck listener and stream wait conditions under Forbid() before
+ *   sleeping, so peer close or queued connections cannot lose wakeups.
+ *   Preserve existing signal-retry and partial I/O behavior.
+ *
  * Revision 1.10  2026/10/28  ChatGPT modifications (JJ)
  *
  *   Support multiple select/poll waiters on streams and AF_UNIX listeners.
@@ -1010,10 +1018,14 @@ unp_accept(int s, struct sockaddr *name, int *namelen)
   unix_name_ref_locked(un);            /* accept() transient reference */
   ix_unlock_base();
 
-  omask = syscall(SYS_sigsetmask, ~0);
-  __get_file(listener);
-  err = 0;
   client = NULL;
+  omask = syscall(SYS_sigsetmask, ~0);
+  if (__get_file(listener) < 0)
+    {
+      err = EINTR;
+      goto accept_unlocked;
+    }
+  err = 0;
 
   for (;;)
     {
@@ -1052,17 +1064,25 @@ unp_accept(int s, struct sockaddr *name, int *namelen)
       Forbid();
       __release_file(listener);
       syscall(SYS_sigsetmask, omask);
-      sleep_rc = ix_sleep((caddr_t)un, "accept");
+      /* A connection or listener close may have occurred before Forbid(). */
+      sleep_rc = 0;
+      if (!un->closing && un->queue_index == 0)
+        sleep_rc = ix_sleep((caddr_t)un, "accept");
       Permit();
 
       if (sleep_rc < 0)
         setrun(FindTask(0));
 
       omask = syscall(SYS_sigsetmask, ~0);
-      __get_file(listener);
+      if (__get_file(listener) < 0)
+        {
+          err = EINTR;
+          goto accept_unlocked;
+        }
     }
 
   __release_file(listener);
+accept_unlocked:
   syscall(SYS_sigsetmask, omask);
 
   if (err != 0)
@@ -1580,7 +1600,10 @@ stream_read(struct file *f, char *buf, int len)
           Forbid();
           unlock_stream_locked(ss);
           syscall(SYS_sigsetmask, omask);
-          sleep_rc = ix_sleep((caddr_t)ss, "sockread");
+          /* Peer close can set the endpoint flag without the stream lock. */
+          sleep_rc = 0;
+          if (!can_read(ss) && !(ss->flags & UNF_NO_WRITER))
+            sleep_rc = ix_sleep((caddr_t)ss, "sockread");
           Permit();
 
           if (sleep_rc < 0)
@@ -1689,7 +1712,10 @@ stream_write(struct file *f, const char *buf, int len)
           Forbid();
           unlock_stream_locked(ss);
           syscall(SYS_sigsetmask, omask);
-          sleep_rc = ix_sleep((caddr_t)ss, "sockwrite");
+          /* Peer close can set the endpoint flag without the stream lock. */
+          sleep_rc = 0;
+          if (!can_write(ss) && !(ss->flags & UNF_NO_READER))
+            sleep_rc = ix_sleep((caddr_t)ss, "sockwrite");
           Permit();
 
           if (sleep_rc < 0)
