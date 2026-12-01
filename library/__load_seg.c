@@ -16,12 +16,18 @@
  *  License along with this library; if not, write to the Free
  *  Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
+ *
  *  __load_seg.c,v 1.1.1.1 1994/04/04 04:30:54 amiga Exp
  *
  *  __load_seg.c,v
  * Revision 1.1.1.1  1994/04/04  04:30:54  amiga
  * Initial CVS check in.
- * 
+ *
+ *  Revision 1.1.1.3  2026/12/01  ChatGPT modifications (JJ)
+ *  Guard segment cleanup against NULL and unknown segment types.
+ *  Copy only valid script header bytes and preserve read errors.
+ *  Release the interpreter segment if argument duplication fails.
+ *
  *  Revision 1.1.1.2  2026/07/06  JJ, ChatGPT implementation
  *  Rename internal basename() helper to loadseg_basename().
  *  This avoids a duplicate public basename symbol now that basename.c
@@ -209,6 +215,9 @@ __free_seg (BPTR *seg)
 {
   struct my_seg *ms;
   
+  if (!seg)
+    return;
+
   ms = (struct my_seg *) seg;
   switch (ms->type)
     {
@@ -229,7 +238,7 @@ __free_seg (BPTR *seg)
 
       default:   /* unknown segment type -> this is not a struct my_seg ! */
         ix_panic("Corrupted segment");
-        break;
+        return;
     }
 
   /* we could unlock the programdir before, but this way, we gain the `dynamic
@@ -369,6 +378,7 @@ load_seg_or_script (BPTR parent, char *name, char **args, char *progname)
 {
   BPTR ocd, tmpcd;
   short oroot;
+  int script_error = 0;
   struct my_seg *seg;
   usetup;
 
@@ -389,7 +399,7 @@ load_seg_or_script (BPTR parent, char *name, char **args, char *progname)
   /* try to do interpreter - expansion, but only if args is non-zero */
   if (!seg && args)
     {
-      int fd, n;
+      int fd, n, nr;
       char magic[5];
       struct stat stb;
 
@@ -410,22 +420,34 @@ load_seg_or_script (BPTR parent, char *name, char **args, char *progname)
 	            {
 	              n = 0;
 	              /* skip this line */
-	              while (syscall (SYS_read, fd, magic, 1) == 1)
+	              while ((nr = syscall (SYS_read, fd, magic, 1)) == 1)
 	                if (magic[0] == '\n')
 	                  {
 	                    n = syscall (SYS_read, fd, magic, 4);
 	                    break;
 	                  }
+                      if (nr < 0)
+                        n = nr;
 	            }
 	        }
+	      if (n < 0)
+                {
+                  script_error = errno;
+                  goto fd_close;
+                }
 	      if (n >= 2 && (magic[0] == '#' || magic[0] == ';') && magic[1] == '!')
 	        {
 	          char interp[MAXINTERP + MAXPATHLEN + 2], *interp_start;
 	      
-	          interp[0] = magic[2];
-	          interp[1] = magic[3];
 	          n -= 2;
-	          n = n + syscall (SYS_read, fd, interp + n, MAXINTERP - n);
+                  memcpy (interp, magic + 2, n);
+                  nr = syscall (SYS_read, fd, interp + n, MAXINTERP - n);
+                  if (nr < 0)
+                    {
+                      script_error = errno;
+                      goto fd_close;
+                    }
+                  n += nr;
 	          if (n > 0)
 		    {
 		      char *cp, *cp2, ch;
@@ -484,6 +506,13 @@ load_seg_or_script (BPTR parent, char *name, char **args, char *progname)
 			strcpy (cp, progname);
 
 		      *args = (char *) syscall (SYS_strdup, interp_start);
+                      if (!*args)
+                        {
+                          script_error = ENOMEM;
+                          __free_seg ((BPTR *)&seg->segment);
+                          seg = NULL;
+                          goto fd_close;
+                        }
 		    }
 	        }
 fd_close:
@@ -494,7 +523,7 @@ fd_close:
   CurrentDir (ocd);
   u.u_is_root = oroot;
 
-  if (!seg)  
-    errno = ENOENT;
+  if (!seg)
+    errno = script_error ? script_error : ENOENT;
   return seg;
 }
