@@ -36,6 +36,12 @@
  */
 
 /*
+ * Revision 1.3  2026/12/05  ChatGPT modifications (JJ)
+ *
+ *  Restore GCC 2.x compatibility with legacy BSD type macros for
+ *  wchar_t and ptrdiff_t. Use the persistent GCC typedef guards
+ *  to avoid conflicts with compiler-provided headers.
+ *
  * Revision 1.2  2026/11/25  ChatGPT modifications (JJ)
  *  Use the compiler wchar_t type and honor the GCC typedef guard.
  *  Do not typedef the built-in C++ wchar_t type.
@@ -50,14 +56,24 @@
 
 #include <machine/ansi.h>
 
-/* GCC uses _BSD_PTRDIFF_T_ as a guard for ptrdiff_t. */
-#ifndef _BSD_PTRDIFF_T_
+/* GCC's persistent typedef guard is _GCC_PTRDIFF_T. */
 #ifdef __GNUC__
+#ifndef _GCC_PTRDIFF_T
+#if (__GNUC__ < 3) && defined(_BSD_PTRDIFF_T_)
+typedef _BSD_PTRDIFF_T_ ptrdiff_t;
+#elif defined(__PTRDIFF_TYPE__)
 typedef __PTRDIFF_TYPE__ ptrdiff_t;
 #else
 typedef int ptrdiff_t;
 #endif
+#define _GCC_PTRDIFF_T
+#endif
+#undef _BSD_PTRDIFF_T_
+#else
+#ifndef _BSD_PTRDIFF_T_
+typedef int ptrdiff_t;
 #define _BSD_PTRDIFF_T_
+#endif
 #endif
 
 #ifdef	_BSD_SIZE_T_
@@ -65,16 +81,30 @@ typedef	_BSD_SIZE_T_	size_t;
 #undef	_BSD_SIZE_T_
 #endif
 
-/* GCC uses _BSD_WCHAR_T_ as a guard for wchar_t. */
-#ifndef _BSD_WCHAR_T_
+/* Older BSD headers use _BSD_WCHAR_T_ as a type macro.  GCC's
+ * persistent typedef guard is _GCC_WCHAR_T, not _BSD_WCHAR_T_.
+ */
+#ifdef __GNUC__
+#ifndef _GCC_WCHAR_T
 #ifndef __cplusplus
-#ifdef __WCHAR_TYPE__
+#if (__GNUC__ < 3) && defined(_BSD_WCHAR_T_)
+typedef _BSD_WCHAR_T_ wchar_t;
+#elif defined(__WCHAR_TYPE__)
 typedef __WCHAR_TYPE__ wchar_t;
 #else
 typedef int wchar_t;
 #endif
 #endif /* !__cplusplus */
+#define _GCC_WCHAR_T
+#endif
+#undef _BSD_WCHAR_T_
+#else
+#ifndef _BSD_WCHAR_T_
+#ifndef __cplusplus
+typedef int wchar_t;
+#endif
 #define _BSD_WCHAR_T_
+#endif
 #endif
 
 #ifndef	NULL

@@ -42,6 +42,12 @@
  */
 
 /*
+ * Revision 1.4  2026/12/05  ChatGPT modifications (JJ)
+ *
+ *  Restore the legacy BSD wchar_t and ptrdiff_t type macros for
+ *  GCC 2.x unless the compiler has already defined the types.
+ *  Keep modern GCC and the independent rune_t type unchanged.
+ *
  * Revision 1.3  2026/11/25  ChatGPT modifications (JJ)
  *  Do not predefine the GCC wchar_t typedef guard. Keep the historical
  *  rune_t type independent of the compiler-defined wchar_t type.
@@ -71,7 +77,12 @@
  *	#endif
  */
 #define	_BSD_CLOCK_T_	unsigned long		/* clock() */
-/* ptrdiff_t is provided by <stddef.h>; do not set its GCC guard. */
+/* GCC 2.x <stddef.h> expects the historical BSD type macros. */
+#if defined(__GNUC__) && (__GNUC__ < 3)
+#ifndef _GCC_PTRDIFF_T
+#define _BSD_PTRDIFF_T_ int
+#endif
+#endif
 #define	_BSD_SIZE_T_	unsigned long		/* sizeof() */
 #define	_BSD_SSIZE_T_	int			/* byte count or error */
 #define	_BSD_TIME_T_	long			/* time() */
@@ -81,10 +92,15 @@
 #define _BSD_VA_LIST_ char *			/* va_list */
 #endif
 
-/* wchar_t is defined by <stddef.h> or <stdlib.h>.  GCC uses
- * _BSD_WCHAR_T_ as a typedef guard, not as a type macro.
- * Preserve the historical rune_t type used by the ctype interface.
+/* GCC 2.x also expects the legacy wchar_t type macro.  Modern
+ * GCC uses the compiler's type; do not predefine its BSD guard.
+ * Preserve the historical rune_t type independently.
  */
+#if defined(__GNUC__) && (__GNUC__ < 3)
+#ifndef _GCC_WCHAR_T
+#define _BSD_WCHAR_T_ int
+#endif
+#endif
 #define	_BSD_RUNE_T_	int			/* rune_t */
 
 #endif	/* _ANSI_H_ */

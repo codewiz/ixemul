@@ -38,6 +38,21 @@
 /*
  * stdlib.h,v
  *
+ * Revision 1.5  2026/12/06  ChatGPT modifications (JJ)
+ *
+ *  Declare abort() and exit() as non-returning functions so GCC
+ *  retains control-flow information when using -fno-builtin.
+ *
+ * Revision 1.4  2026/12/05  ChatGPT modifications (JJ)
+ *
+ *  Restore GCC 2.x compatibility with legacy BSD wchar_t type
+ *  macros and use the persistent GCC typedef guard to prevent
+ *  duplicate definitions. Preserve modern GCC and C++ support.
+ *
+ * Revision 1.3  2026/12/03  Bernie Innocenti
+ *
+ *  Map alloca() to __builtin_alloca() for GCC (PR #3).
+ *
  * Revision 1.2  2026/11/25  ChatGPT modifications (JJ)
  *  Use the compiler wchar_t type and honor the GCC typedef guard.
  *  Do not typedef the built-in C++ wchar_t type.
@@ -60,16 +75,30 @@ typedef	_BSD_SIZE_T_	size_t;
 #undef	_BSD_SIZE_T_
 #endif
 
-/* GCC uses _BSD_WCHAR_T_ as a guard for wchar_t. */
-#ifndef _BSD_WCHAR_T_
+/* Older BSD headers use _BSD_WCHAR_T_ as a type macro.  GCC's
+ * persistent typedef guard is _GCC_WCHAR_T, not _BSD_WCHAR_T_.
+ */
+#ifdef __GNUC__
+#ifndef _GCC_WCHAR_T
 #ifndef __cplusplus
-#ifdef __WCHAR_TYPE__
+#if (__GNUC__ < 3) && defined(_BSD_WCHAR_T_)
+typedef _BSD_WCHAR_T_ wchar_t;
+#elif defined(__WCHAR_TYPE__)
 typedef __WCHAR_TYPE__ wchar_t;
 #else
 typedef int wchar_t;
 #endif
 #endif /* !__cplusplus */
+#define _GCC_WCHAR_T
+#endif
+#undef _BSD_WCHAR_T_
+#else
+#ifndef _BSD_WCHAR_T_
+#ifndef __cplusplus
+typedef int wchar_t;
+#endif
 #define _BSD_WCHAR_T_
+#endif
 #endif
 
 typedef struct {
@@ -104,7 +133,7 @@ typedef struct {
 #include <sys/cdefs.h>
 
 __BEGIN_DECLS
-void	 abort __P((void));
+void	 abort __P((void)) __attribute__((__noreturn__));
 int	 abs __P((int));
 int	 atexit __P((void (*)(void)));
 double	 atof __P((const char *));
@@ -114,7 +143,7 @@ void	*bsearch __P((const void *, const void *, size_t,
 	    size_t, int (*)(const void *, const void *)));
 void	*calloc __P((size_t, size_t));
 div_t	 div __P((int, int));
-void	 exit __P((int));
+void	 exit __P((int)) __attribute__((__noreturn__));
 void	 free __P((void *));
 char	*getenv __P((const char *));
 long	 labs __P((long));
@@ -155,11 +184,10 @@ size_t	 wcstombs __P((char *, const wchar_t *, size_t));
 #if !defined(_ANSI_SOURCE) && !defined(_POSIX_SOURCE)
 #if defined(alloca) && (alloca == __builtin_alloca) && (__GNUC__ < 2)
 void  *alloca __P((int));     /* built-in for gcc */ 
-#else
-void  *alloca __P((size_t));
-#endif /* __GNUC__ */
+#else 
+void  *alloca __P((size_t)); 
+#endif /* __GNUC__ */ 
 #ifdef __GNUC__
-/* no alloca() function exists, so keep the builtin with -fno-builtin too */
 #define alloca(size) __builtin_alloca(size)
 #endif
 
