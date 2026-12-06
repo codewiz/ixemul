@@ -31,6 +31,11 @@
  */
 
 /*
+ * Revision 1.4  2026/12/06  ChatGPT modifications (JJ)
+ *
+ *  Include <stdlib.h> to use __builtin_alloca() when compiling
+ *  with -fno-builtin.
+ *
  * Revision 1.3  2026/06/22  ChatGPT modifications (JJ)
  *
  * Minimal safety fixes for getfsstat() and fstatfs().
@@ -47,6 +52,7 @@
 #define _KERNEL
 #include "ixemul.h"
 #include "kprintf.h"
+#include <stdlib.h>
 #include <sys/mount.h>
 #include <string.h>
 

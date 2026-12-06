@@ -1,7 +1,17 @@
+/*
+ * Revision 1.1  2026/12/06  ChatGPT modifications (JJ)
+ *
+ *  Include standard library and string function declarations for
+ *  compilation with -fno-builtin.
+ *
+ */
+
 #include <sys/types.h>
 #include <sys/syscall.h>
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 struct syscall {
   char *name;

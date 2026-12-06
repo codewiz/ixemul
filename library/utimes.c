@@ -19,6 +19,11 @@
  *  utimes.c,v 1.1.1.1 1994/04/04 04:30:38 amiga Exp
  *
  *  utimes.c,v
+ * Revision 1.2  2026/12/06  ChatGPT modifications (JJ)
+ *
+ *  Include <stdlib.h> to use __builtin_alloca() when compiling
+ *  with -fno-builtin.
+ *
  * Revision 1.1.1.1  1994/04/04  04:30:38  amiga
  * Initial CVS check in.
  *
@@ -30,6 +35,7 @@
 #define _KERNEL
 #include "ixemul.h"
 #include "kprintf.h"
+#include <stdlib.h>
 
 static int
 __utimes_func (struct lockinfo *info, struct DateStamp *ds, int *error)
