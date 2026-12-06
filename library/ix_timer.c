@@ -29,6 +29,12 @@
  */
 
 /*
+ * Revision 1.5  2026/12/03  Bernie Innocenti
+ *
+ *  Use __builtin_frame_address(0) to obtain the interrupt frame
+ *  without binding a local variable to a5 (PR #3).
+ *  Preserve the incoming task pointer in a1.
+ *
  * Revision 1.4  2026/07/22  ChatGPT modifications  (JJ)
  *
  *  Made the timer interrupt register ABI explicit to GCC.
@@ -76,7 +82,7 @@ ix_timer(char *foobar, ...)
 
   /*
    * The timer interrupt enters with the target task in a1.
-   * Mark the fixed register as defined at this ABI boundary.
+   * Mark the incoming task register as defined at this ABI boundary.
    */
   __asm__ __volatile__ ("" : "=a" (t_pass));
 
@@ -84,10 +90,10 @@ ix_timer(char *foobar, ...)
   p = getuser(me);
   current_task = FindTask(0);
 
-  /* find out value of sp on invocation of this function: the frame
-   * pointer is set by a
+  /* find out value of sp on invocation of this function. This is easy,
+   * since gcc generates a 
    *   link a5,#..
-   * at the beginning, so we find sp at the frame address + 4
+   * at the beginning. So we find sp with a5+4
    */
   sp = (u_int)__builtin_frame_address (0) + 4;
 
@@ -172,10 +178,10 @@ ix_timer (char *foobar, ...)
 
   current_task = FindTask(0);
 
-  /* find out value of sp on invocation of this function: the frame
-   * pointer is set by a
+  /* find out value of sp on invocation of this function. This is easy,
+   * since gcc generates a 
    *   link a5,#..
-   * at the beginning, so we find sp at the frame address + 4
+   * at the beginning. So we find sp with a5+4
    */
   sp = (u_int)__builtin_frame_address (0) + 4;
 

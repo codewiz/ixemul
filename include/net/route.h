@@ -33,6 +33,12 @@
  * SUCH DAMAGE.
  *
  *	@(#)route.h	8.3 (Berkeley) 4/19/94
+ *
+ * Revision 1.1  2026/12/03  Bernie Innocenti
+ *
+ *  Remove unused route_cb, rtstat and rt_tables definitions
+ *  to avoid multiple definitions with modern GCC (PR #3).
+ *
  */
 
 /*

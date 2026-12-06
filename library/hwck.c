@@ -19,6 +19,10 @@
  *  $Id: hwck.c,v 1.3 1994/10/18 09:12:51 rluebbert Exp $
  *
  *  $Log: hwck.c,v $
+ * Revision 1.4  2026/12/03  Bernie Innocenti
+ *
+ *  Include <stdlib.h> for standard library declarations (PR #3).
+ *
  * Revision 1.3  1994/10/18  09:12:51  rluebbert
  * Check for math emulation code (881 || 882) in 040s.  Assume no FPU otherwise.
  * No 040 FPU instruction support yet.

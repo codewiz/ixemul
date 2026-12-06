@@ -20,6 +20,11 @@
  *
  *  $Log:$
  *
+ * Revision 1.1.1.10  2026/12/03  Bernie Innocenti
+ *
+ *  Move the static init_d() declaration to file scope for
+ *  modern GCC compatibility (PR #3).
+ *
  * Revision 1.1.1.9  2026/09/16  ChatGPT modifications  (JJ)
  *
  *  Keep _tcp_poll() independent of per-user errno state by performing

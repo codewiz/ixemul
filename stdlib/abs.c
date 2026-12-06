@@ -21,6 +21,14 @@
  * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.
  */
 
+/*
+ * Revision 1.1  2026/12/03  Bernie Innocenti
+ *
+ *  Use a local numeric assembler label to avoid symbol collisions
+ *  with modern GCC (PR #3).
+ *
+ */
+
 /* abs - int absolute value */
 
 #include "defs.h"

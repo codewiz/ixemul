@@ -1,3 +1,18 @@
+/*
+ * Revision 1.2  2026/12/03  Bernie Innocenti
+ *
+ *  Replace casts used as lvalues in StackSwapStruct assignments
+ *  for modern GCC compatibility (PR #3).
+ *
+ * Revision 1.1  2026/12/01  Bernie Innocenti
+ *
+ *  Preserve signal mask and StackSwapStruct stores required by the
+ *  assembler glue by qualifying the arguments as volatile.
+ *  Adjust the stack pointer through a direct member assignment
+ *  without discarding the volatile qualifier.
+ *  Fix stack switching with optimizing GCC versions (PR #6).
+ */
+
 #define	_KERNEL
 #include "ixemul.h"
 

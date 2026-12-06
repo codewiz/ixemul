@@ -33,6 +33,13 @@
  * SUCH DAMAGE.
  */
 
+/* Revision 1.1  2026/12/03  Bernie Innocenti
+ *
+ *  Move the static skip() and value() declarations to file scope
+ *  for modern GCC compatibility (PR #3).
+ *
+ */
+
 #if defined(LIBC_SCCS) && !defined(lint)
 #if 0
 static char sccsid[] = "@(#)getttyent.c	8.1 (Berkeley) 6/4/93";

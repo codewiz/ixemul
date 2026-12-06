@@ -16,6 +16,12 @@
  *  License along with this library; if not, write to the Free
  *  Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
+ *
+ * Revision 1.6  2026/12/03  Bernie Innocenti
+ *
+ *  Add setuser() to replace assignments to cast expressions in
+ *  TRAP and NOTRAP builds for modern GCC compatibility (PR #3).
+ *
  *  Revision 1.5  2026/11/14  ChatGPT modifications (JJ)
  *
  *  Reuse the obsolete settings slot for a configurable block size;
@@ -319,7 +325,7 @@ extern char *ixfakebase;
 #define setuser(p, u)	  (((struct Process *)(p))->pr_Task.tc_UserData = (APTR)(u))
 #else
 #define getuser(p)        ((struct user *)(((struct Process *)(p))->pr_Task.tc_TrapData))
-#define setuser(p, u)	  (((struct Process *)(p))->pr_Task.tc_TrapData = (APTR)(u))
+#define setuser(p, u)        (((struct Process *)(p))->pr_Task.tc_TrapData = (APTR)(u))
 #endif
 
 struct user *safe_getuser(struct Process *);

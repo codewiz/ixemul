@@ -5,6 +5,10 @@
  * simply replace this file with the real crypt.c, which should be widely
  * available on ftp servers.
  * 
+ *
+ * Revision 1.1  2026/12/03  Bernie Innocenti
+ *
+ *      Include <string.h> for strlen() and strcpy() (PR #3).
  */
 
 #define _KERNEL

@@ -15,6 +15,14 @@
  * THIS SOFTWARE IS PROVIDED ``AS IS'' AND WITHOUT ANY EXPRESS OR
  * IMPLIED WARRANTIES, INCLUDING, WITHOUT LIMITATION, THE IMPLIED
  * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.
+ *
+ *
+ *
+ * Revision 1.1  2026/12/03  Bernie Innocenti
+ *
+ *  Remove redundant block-scope static function declaration
+ *  of usleephandler() for modern GCC compatibility (PR #3).
+ *
  */
 
 #if defined(LIBC_SCCS) && !defined(lint)

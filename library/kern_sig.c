@@ -20,6 +20,11 @@
  *  $Id: kern_sig.c,v 1.6 1994/07/11 00:32:56 rluebbert Exp $
  * 
  *
+ * Revision 1.9  2026/12/03  Bernie Innocenti
+ *
+ *  Cast SIG_DFL and SIG_IGN to int in issig() for compatibility
+ *  with modern GCC (PR #3).
+ *
  * Revision 1.8  2026/12/01  ChatGPT modifications (JJ)
  *
  *  Validate PID lookup against the current task and both Exec task lists.

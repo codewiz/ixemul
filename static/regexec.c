@@ -39,6 +39,14 @@
  *	@(#)regexec.c	8.3 (Berkeley) 3/20/94
  */
 
+/*
+ * Revision 1.1  2026/12/03  Bernie Innocenti
+ *
+ *  Replace the cast lvalue in INC() for modern GCC compatibility
+ *  (PR #3). Preserve the unsigned shift in the small state engine.
+ *
+ */
+
 #if defined(LIBC_SCCS) && !defined(lint)
 #if 0
 static char sccsid[] = "@(#)regexec.c	8.3 (Berkeley) 3/20/94";

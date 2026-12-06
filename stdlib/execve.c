@@ -21,6 +21,11 @@
 /*
  * execve.c,v
  *
+ * Revision 1.5  2026/12/03  Bernie Innocenti
+ *
+ *  Use setuser() to detach and restore the task context for modern GCC
+ *  compatibility (PR #3).
+ *
  * Revision 1.4  2026/10/28  ChatGPT modifications (JJ)
  *
  *   Drain leftover stream/listener select registrations on successful

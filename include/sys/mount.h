@@ -31,6 +31,12 @@
  * SUCH DAMAGE.
  *
  *	@(#)mount.h	7.22 (Berkeley) 6/3/91
+ *
+ * Revision 1.1  2026/12/03  Bernie Innocenti
+ *
+ *  Remove unused rootfs and vfssw definitions to avoid
+ *  multiple definitions with modern GCC (PR #3).
+ *
  */
 
 typedef struct { int32_t val[2]; } fsid_t;	/* file system id type */

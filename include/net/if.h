@@ -15,6 +15,12 @@
  * WARRANTIES OF MERCHANTIBILITY AND FITNESS FOR A PARTICULAR PURPOSE.
  *
  *	@(#)if.h	7.3 (Berkeley) 6/27/88
+ *
+ * Revision 1.1  2026/12/03  Bernie Innocenti
+ *
+ *  Remove unused rawintrq and ifnet definitions to avoid
+ *  multiple definitions with modern GCC (PR #3).
+ *
  */
 
 /*

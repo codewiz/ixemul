@@ -17,6 +17,11 @@
  *  Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
  * 
+ * Revision 1.1.11  2026/12/03  Bernie Innocenti
+ *
+ *  Use setuser() to restore the previous task user pointer
+ *  for modern GCC compatibility (PR #3).
+ *
  * Revision 1.1.10  2026/11/19  ChatGPT modifications (JJ)
  *
  *  Restore the previous task user pointer after cleanup in both

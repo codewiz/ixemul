@@ -15,6 +15,13 @@
  * THIS SOFTWARE IS PROVIDED ``AS IS'' AND WITHOUT ANY EXPRESS OR
  * IMPLIED WARRANTIES, INCLUDING, WITHOUT LIMITATION, THE IMPLIED
  * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.
+ *
+ *
+ * Revision 1.1  2026/12/03  Bernie Innocenti
+ *
+ *  Remove the const qualifier from the labs() return type to
+ *  match the declaration in <stdlib.h> (PR #3).
+ *
  */
 
 #if defined(LIBC_SCCS) && !defined(lint)

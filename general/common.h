@@ -1,3 +1,11 @@
+/*
+ * Revision 1.1  2026/12/03  Bernie Innocenti
+ *
+ *  Use early-clobber outputs for mulu() and divmodu() and remove
+ *  output registers from the clobber lists (PR #3).
+ *
+ */
+
 #ifndef _COMMON_H_
 #define _COMMON_H_
 
@@ -77,9 +85,9 @@ mulu (unsigned long U, unsigned long V)
 	dbra	d2,3b;                              	\
                                                         \
    5:"                                         		\
-   : "=&r" (rq), "=&r" (rr)                             \
+   : "=&r" (rq), "=&r" (rr)                               \
    : "g" (n), "g" (d)                                   \
-   : "d2", "d3");                                       \
+   : "d2", "d3");                                 \
    q = rq; r = rr;})
 
 #endif

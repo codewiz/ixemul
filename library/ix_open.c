@@ -22,6 +22,11 @@
 /*
  * ix_open.c,v
  *
+ * Revision 1.5  2026/12/03  Bernie Innocenti
+ *
+ *    Use setuser() to install and restore the task user pointer
+ *    for modern GCC compatibility (PR #3).
+ *
  * Revision 1.4  2026/11/19  ChatGPT modifications (JJ)
  *
  *    Restore tc_Switch on initialization failure. Close timer.device

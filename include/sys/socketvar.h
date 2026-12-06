@@ -31,6 +31,12 @@
  * SUCH DAMAGE.
  *
  *	@(#)socketvar.h	7.17 (Berkeley) 5/5/91
+ *
+ * Revision 1.1  2026/12/03  Bernie Innocenti
+ *
+ *  Remove the unused sb_max definition to avoid multiple
+ *  definitions with modern GCC (PR #3).
+ *
  */
 
 /*
