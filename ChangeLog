@@ -183,6 +183,7 @@
 	* libsrc/crt0.c: Add constructor and destructor initialization
 	support using __CTOR_LIST__ and __DTOR_LIST__, with atexit()
 	integration. Preserve GCC 2.95.3 compatibility.
+	Suggested by Bernie Innocenti (AmigaPorts, issue #234).
 
 	* library/ix_open.c: Restore the saved task user pointer on
 	initialization failure also in NOTRAP builds. Restore tc_Switch
