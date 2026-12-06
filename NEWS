@@ -27,8 +27,12 @@ Updated signal.h declarations for improved C23 compatibility with newer
 GCC versions, preserving existing interfaces and structure layout.
 Corrected resolv.h dependencies so required network types and
 definitions are available independently of header inclusion order.
-Improved ptrdiff_t compatibility with GCC 2.95.3 and newer GCC versions,
-avoiding conflicting type definitions in C and C++ applications.
+Improved compatibility with modern GCC versions while retaining support
+for GCC 2.95.3 and the original GeekGadgets toolchain. Improved wchar_t
+and ptrdiff_t compatibility, avoiding missing or conflicting type
+definitions in C and C++ applications. Improved alloca() compatibility
+across older and newer GCC versions. Prevented potentially recursive C
+library calls introduced by modern compiler optimizations.
 Added constructor and destructor initialization support using
 __CTOR_LIST__ and __DTOR_LIST__, with atexit() integration and
 compatibility with GCC 2.95.3. Updated sys/time.h declarations for
@@ -85,7 +89,9 @@ Stability and reliability
 Improved library initialization and cleanup to prevent stale task
 context pointers and resource leaks when opening or closing ixemul.library.
 Additional fixes improve file I/O, process initialization, signal handling
-and error recovery. Improved IXPIPE: handler reliability by protecting
+and error recovery. Corrected automatic stack extension when using
+optimizing compilers, including preservation of signal masks during
+stack switching. Improved IXPIPE: handler reliability by protecting
 DOS packet handling against signal interruptions and correcting several
 error and cleanup paths.
 

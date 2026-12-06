@@ -1,3 +1,80 @@
+2026-12-06  Jörgen Johansson
+
+	* Makefile.in: Add -fno-builtin to prevent GCC from replacing C
+	library function calls with potentially recursive calls. Change
+	contributed by Bernie Innocenti (PR #3).
+
+	* glue/gen_glue.c: Include <stdlib.h> and <string.h> for
+	function declarations required when using -fno-builtin.
+
+	* include/stdlib.h: Mark abort() and exit() with the noreturn
+	attribute to preserve correct compiler control-flow analysis
+	when using -fno-builtin.
+
+	* library/utimes.c, library/statfs.c: Include <stdlib.h> to
+	ensure that alloca() maps to __builtin_alloca() when compiling
+	with -fno-builtin.
+
+2026-12-05  Jörgen Johansson
+
+	* include/machine/ansi.h, include/stddef.h, include/stdlib.h:
+	Restore GCC 2.x compatibility with legacy BSD type macros. Use
+	persistent GCC typedef guards for wchar_t and ptrdiff_t to
+	prevent duplicate or missing type declarations. Preserve modern
+	GCC and C++ compatibility.
+
+2026-12-03  Jörgen Johansson
+
+	Apply GCC compatibility changes contributed by Bernie Innocenti
+	(PR #3).
+
+	* general/crypt.c: Include <string.h> for string function
+	declarations.
+
+	* library/hwck.c: Include <stdlib.h> for standard library
+	function declarations.
+
+	* general/usleep.c: Remove the redundant block-scope static
+	function declaration.
+
+	* ixnet/socket.c, net/getttyent.c: Move static function
+	declarations to file scope.
+
+	* stdlib/labs.c: Remove the const qualifier from the return
+	type to match the declaration in <stdlib.h>.
+
+	* library/kern_sig.c: Correct signal handler case labels for
+	compatibility with modern GCC.
+
+	* library/ixemul.h, library/ix_open.c, library/ix_close.c,
+	stdlib/execve.c: Introduce and use setuser() to replace casts
+	used as lvalues. Preserve TRAP and NOTRAP task user pointer
+	handling.
+
+	* static/regexec.c: Replace a cast used as an lvalue in the
+	regular expression matching implementation.
+
+	* library/stackextend.c: Replace casts used as lvalues in
+	StackSwapStruct assignments.
+
+	* include/net/if.h, include/net/route.h, include/sys/mount.h,
+	include/sys/socketvar.h: Remove unused variable definitions
+	to prevent multiple definitions with modern GCC.
+
+	* stdlib/abs.c: Replace the named assembler label with a local
+	numeric label.
+
+	* general/common.h: Use early-clobber output constraints in
+	mulu() and divmodu(). Remove output registers from the assembler
+	clobber lists.
+
+	* library/ix_timer.c: Use __builtin_frame_address(0) instead of
+	binding a local variable to a5. Preserve the incoming task
+	pointer in a1.
+
+	* include/stdlib.h: Map alloca() to __builtin_alloca() when
+	using GCC.
+
 2026-12-01  Jörgen Johansson
 
 	* library/kern_sig.c: Correct PID lookup in the current task and
@@ -32,6 +109,12 @@
 	NIL: handle. Propagate late __fstat() failures through the close
 	path. Keep signals masked through truncation and append setup,
 	and protect failed open rollback with the library base lock.
+
+	* library/stackextend.c: Preserve signal mask and stack
+	switching stores required by assembler glue through volatile
+	qualification. Replace pointer casts in stack pointer
+	assignments. Fix stack switching with optimizing GCC versions.
+	Changes contributed by Bernie Innocenti (PR #6).
 
 2026-11-30  Jörgen Johansson
 
