@@ -16,12 +16,29 @@
 	internal header definitions using inline assembly.
 	Contributed by Bernie Innocenti (PR #5).
 	Use __asm__ and __volatile__ for GCC 2.95.3 compatibility.
-	
+
 2026-12-06  Jörgen Johansson
 
+	* Makefile.in: Preserve the build order of dependent directories
+	while allowing parallel compilation within each directory.
+	Contributed by Bernie Innocenti (PR #4).
+
+	* glue/Makefile.in: Serialize glue archive generation to avoid
+	conflicts between shared temporary object files.
+	Contributed by Bernie Innocenti (PR #4).
+
+	* library/Makefile.in: Add the missing dependency of ss.o on
+	the generated ix_internals.h header.
+	Contributed by Bernie Innocenti (PR #4).
+
+	* libsrc/Makefile.in: Use separate temporary directories for
+	each archive to prevent conflicts during parallel builds.
+	Update the clean rule accordingly.
+	Contributed by Bernie Innocenti (PR #4).
+
 	* Makefile.in: Add -fno-builtin to prevent GCC from replacing C
-	library function calls with potentially recursive calls. Change
-	contributed by Bernie Innocenti (PR #3).
+	library function calls with potentially recursive calls.
+	Contributed by Bernie Innocenti (PR #3).
 
 	* glue/gen_glue.c: Include <stdlib.h> and <string.h> for
 	function declarations required when using -fno-builtin.
