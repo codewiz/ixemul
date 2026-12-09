@@ -109,6 +109,14 @@ ix_open (struct ixemul_base *ixbase)
       bzero (tmp, sizeof (struct user) + a4_size);
       ix_u = (struct user *)(tmp + a4_size);
 
+      /* no resource limits, until setrlimit() sets some */
+      {
+        int i;
+
+        for (i = 0; i < RLIM_NLIMITS; i++)
+          ix_u->u_rlimit[i].rlim_cur = ix_u->u_rlimit[i].rlim_max = RLIM_INFINITY;
+      }
+
       /* remember old state */
       ix_u->u_otask_flags = me->tc_Flags;
       ix_u->u_olaunch     = me->tc_Launch;

@@ -44,20 +44,22 @@
 #include <sys/time.h>
 #include <sys/resource.h>
 
-/* just - after some validity-checks - always return OK.. it would
- * be suicidial if it really changed ANY parameters.. */
+/* Stores the limits for getrlimit(), which a vforked child inherits;
+ * AmigaOS enforces none of them. */
 
 int
-setrlimit(int resource, struct rlimit *rlp)
+setrlimit(int resource, const struct rlimit *rlp)
 {
   usetup;
 
-  if (!rlp || resource < 0 || resource >= RLIM_NLIMITS)
+  if (!rlp || resource < 0 || resource >= RLIM_NLIMITS
+      || rlp->rlim_cur > rlp->rlim_max)
     {
       errno = EINVAL;
       KPRINTF (("&errno = %lx, errno = %ld\n", &errno, errno));
       return -1;
     }
 
+  u.u_rlimit[resource] = *rlp;
   return 0;
 }
