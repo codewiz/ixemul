@@ -213,6 +213,9 @@ launcher (void)
       if ((mu->u_logname_valid = pu->u_logname_valid))
         strcpy((char *)mu->u_logname, (char *)pu->u_logname);
 
+      /* and its resource limits */
+      bcopy((char *)pu->u_rlimit, (char *)mu->u_rlimit, sizeof(mu->u_rlimit));
+
       shmfork((struct user *)pu, (struct user *)mu);
             
       /* if we got our own malloc list already, it is safe to call malloc here.
