@@ -128,6 +128,9 @@ __END_DECLS
 __BEGIN_DECLS
 int	isinf __P((double));
 int	isnan __P((double));
+#if !defined(_ANSI_SOURCE) && !defined(_POSIX_SOURCE)
+void	sincos __P((double, double *, double *));
+#endif
 __END_DECLS
 
 #endif /* _MATH_H_ */

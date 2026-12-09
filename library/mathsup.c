@@ -41,9 +41,16 @@
 #include <ixemul.h>
 #include <ixmath.h>
 
-double sincos(double* pf2, double parm)
+/* sincos with the arguments of IEEEDPSincos, for the programs linked
+   before sincos took those of glibc */
+double __obsolete_sincos(double* pf2, double parm)
 {
   return IEEEDPSincos(pf2, parm);
+}
+
+void sincos(double x, double *sinx, double *cosx)
+{
+  *sinx = IEEEDPSincos(cosx, x);
 }
 
 /* GRRRR Commodore does it the other way round... */
@@ -149,10 +156,21 @@ const double cos(double x)
   return value;
 }
 
-double sincos(double* pf2, double parm)
+double __obsolete_sincos(double* pf2, double parm)
 {
   *pf2 = cos(parm);
   return sin(parm);
+}
+
+void sincos(double x, double *sinx, double *cosx)
+{
+  double s, c;
+
+  __asm ("fsincos%.x %2,%1:%0"
+	 : "=f" (s), "=f" (c)
+	 : "f" (x));
+  *sinx = s;
+  *cosx = c;
 }
 
 const double tan(double x)
