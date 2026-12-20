@@ -1,5 +1,9 @@
 2026-12-20  Jörgen Johansson
 
+	* library/ioctl.c (ioctl): Use GCC built-in variadic argument
+	handling for GCC 3 and later. Fix incorrect retrieval of the
+	third argument with GCC 16.2. Preserve legacy GCC 2.x handling.
+
 	* library/__tioctl.c: Correct InfoData longword alignment in
 	tty_get_winsize() for all stack buffer addresses. Report ENOTTY
 	on query failure and validate character dimensions before
