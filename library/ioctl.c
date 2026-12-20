@@ -20,6 +20,10 @@
  *
  *  ioctl.c,v
  * 
+ * Revision 1.3  2026/12/20  ChatGPT modifications (JJ)
+ *  Use GCC variadic built-ins for GCC 3 and later to avoid incorrect
+ *  argument retrieval. Preserve the legacy GCC 2.x implementation.
+ *
  * Revision 1.2  2026/06/13  ChatGPT modifications (JJ)
  *  Validate the file descriptor before indexing u.u_ofile[] in ioctl().
  *
@@ -56,8 +60,15 @@ ioctl (int fd, unsigned long cmd, ...)
 	  inout  = cmd >> 30; /* this ignores IOC_VOID */
 	  arglen = (cmd >> 16) & IOCPARM_MASK;
 	  
+#if defined(__GNUC__) && (__GNUC__ >= 3)
+	  __builtin_va_start(ap, cmd);
+	  arg = __builtin_va_arg(ap, void *);
+	  __builtin_va_end(ap);
+#else
 	  va_start(ap, cmd);
 	  arg = va_arg(ap, void *);
+	  va_end(ap);
+#endif
  	  return (*f->f_ioctl)(f, cmd, inout, arglen, arg);
 	}
       else
