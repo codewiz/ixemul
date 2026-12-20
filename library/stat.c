@@ -19,7 +19,13 @@
  *  stat.c,v 1.1.1.1 1994/04/04 04:30:35 amiga Exp
  *
  *  stat.c,v
- * 
+ *
+ * Revision 1.6  2026/12/19  ChatGPT modifications (JJ)
+ *
+ * - Initialize the wide intermediate to silence GCC 2.95.3
+ *   potentially-uninitialized warning, consistent with __fstat.c.
+ *   Arithmetic unchanged.
+ *
  * Revision 1.5  2026/11/14  ChatGPT modifications (JJ)
  *
  * - Use a configurable filesystem block size (default 512) and
@@ -71,7 +77,7 @@ static long
 ix_fs_blocks_512(long blocks, int blocksize)
 {
   unsigned long shift, limit;
-  unsigned long long wide;
+  unsigned long long wide = 0;
   if (blocks <= 0)
     return 0;
   switch (blocksize)

@@ -17,6 +17,31 @@
  *  Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  * 
  * 
+ * Revision 1.6  2026/12/20  Claude/ChatGPT modifications (JJ)
+ *
+ *  Fix the InfoData alignment in tty_get_winsize() and harden its result.
+ *
+ *  - LONG_ALIGN() adds 2 to a pointer whose low two bits are non-zero. That
+ *    yields a longword-aligned address only if the pointer is already
+ *    word-aligned. A char array has no alignment guarantee, and the
+ *    compiled code placed infobuf at an odd stack offset, so the aligned
+ *    pointer was always odd. CTOBPTR() drops the low two bits, so the
+ *    handler filled the InfoData 1-3 bytes below the address that was read
+ *    back, the id_VolumeNode/id_InUse pointers were wrong and TIOCGWINSZ
+ *    returned -1 (see the NOTE in revision 1.4). The pointer is now rounded
+ *    up with (p + 3) & ~3, which is longword-aligned for every start
+ *    address; the buffer already has the 3 bytes of slack this needs.
+ *    LONG_ALIGN() in packets.h is unchanged, since its other users pass
+ *    buffers with only 2 bytes of slack.
+ *  - Report ENOTTY when the console window-size query fails.
+ *  - Reject non-positive character dimensions before narrowing them to
+ *    unsigned short.
+ *  - Update the caller's winsize only after the character dimensions have
+ *    been validated. Non-positive pixel dimensions are still reported as 0
+ *    and do not invalidate the character geometry.
+ *  - Correct the comment on the LastResult() check: the console handler
+ *    answers ACTION_DISK_INFO with DOSTRUE (-1) on success.
+ *
  * Revision 1.5  2026/11/12  Claude/ChatGPT modifications (JJ)
  *
  *  Check __get_file() before accessing a TTY file reference.
@@ -262,6 +287,8 @@ tty_get_winsize(struct file *f, struct winsize *ws)
   struct IOStdReq *ios;
   struct InfoData *info;
   char infobuf[sizeof(struct InfoData) + 3];
+  LONG cols;
+  LONG rows;
   LONG xpixel;
   LONG ypixel;
 
@@ -270,7 +297,9 @@ tty_get_winsize(struct file *f, struct winsize *ws)
   if (f == 0 || ws == 0)
     return -1;
 
-  info = (struct InfoData *)LONG_ALIGN(infobuf);
+  /* AmigaDOS needs a longword-aligned InfoData. Round up instead of using
+     LONG_ALIGN(), which is only correct for word-aligned pointers. */
+  info = (struct InfoData *)(((ULONG)infobuf + 3) & ~(ULONG)3);
   bzero(info, sizeof(*info));
 
   LastResult(f) = 0;
@@ -279,7 +308,7 @@ tty_get_winsize(struct file *f, struct winsize *ws)
   SendPacket1(f, __srwport, ACTION_DISK_INFO, CTOBPTR(info));
   __wait_sync_packet(&f->f_sp);
 
-  /* If handler returned success, no window info is available */
+  /* The console handler answers ACTION_DISK_INFO with DOSTRUE (-1). */
   if (LastResult(f) != -1)
     return -1;
 
@@ -324,18 +353,22 @@ tty_get_winsize(struct file *f, struct winsize *ws)
     return -1;
 
   /* character dimensions (off-by-one correction preserved) */
-  ws->ws_col = cu->cu_XMax + 1;
-  ws->ws_row = cu->cu_YMax + 1;
+  cols = (LONG)cu->cu_XMax + 1;
+  rows = (LONG)cu->cu_YMax + 1;
 
-  if (ws->ws_col == 0 || ws->ws_row == 0)
+  if (cols <= 0 || rows <= 0)
     return -1;
 
   /* pixel dimensions */
   xpixel = (LONG)w->Width  - (LONG)w->BorderLeft - (LONG)w->BorderRight;
   ypixel = (LONG)w->Height - (LONG)w->BorderTop  - (LONG)w->BorderBottom;
 
-  ws->ws_xpixel = xpixel > 0 ? xpixel : 0;
-  ws->ws_ypixel = ypixel > 0 ? ypixel : 0;
+  /* Commit only after validation. cu_XMax/cu_YMax and Width/Height are
+     WORD and the borders are BYTE, so every value fits an unsigned short. */
+  ws->ws_col = (unsigned short)cols;
+  ws->ws_row = (unsigned short)rows;
+  ws->ws_xpixel = xpixel > 0 ? (unsigned short)xpixel : 0;
+  ws->ws_ypixel = ypixel > 0 ? (unsigned short)ypixel : 0;
 
   return 0;
 }
@@ -572,6 +605,8 @@ __tioctl(struct file *f, unsigned int cmd, unsigned int inout,
 
         ws = (struct winsize *)arg;
         result = tty_get_winsize(f, ws);
+        if (result < 0)
+          err = ENOTTY;
 	break;
       }
 

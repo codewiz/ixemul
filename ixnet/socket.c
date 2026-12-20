@@ -20,6 +20,12 @@
  *
  *  $Log:$
  *
+ * Revision  2026/12/19  ChatGPT modifications (JJ)
+ *
+ *  Add an explicit break after the final default label in
+ *  _tcp_ioctl() for compliance with pre-C23 C standards.
+ *  No functional changes.
+ *
  * Revision 1.1.1.10  2026/12/03  Bernie Innocenti
  *
  *  Move the static init_d() declaration to file scope for
@@ -871,7 +877,7 @@ _tcp_ioctl (struct file *fp, int cmd, int inout, int arglen, caddr_t data)
 		case SIOCSPGRP	     : cmd = ('m'<<8)|25; break;
 		case SIOCGPGRP	     : cmd = ('m'<<8)|26; break;
 
-		default:
+		default: break;
 		/* we really don't have to bother the library with cmds we can't even
 		 * map over...
 		 */

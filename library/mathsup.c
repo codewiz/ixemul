@@ -20,6 +20,11 @@
  *  $Id: mathsup.c,v 1.6 1994/06/25 12:15:02 rluebbert Exp $
  *
  *  $Log: mathsup.c,v $
+ *
+ *  Revision 1.7  2026/12/18  Bernie Innocenti
+ *  Add the GNU-compatible sincos() interface and retain the original
+ *  interface as __obsolete_sincos() at vector 298 (PR #9).
+ *
  *  Revision 1.6  1994/06/25  12:15:02  rluebbert
  *  removed errno from pow. Probably not a good idea,
  *  but I'm tired of patching stuff right now.
@@ -41,9 +46,16 @@
 #include <ixemul.h>
 #include <ixmath.h>
 
-double sincos(double* pf2, double parm)
+/* sincos with the arguments of IEEEDPSincos, for the programs linked
+   before sincos took those of glibc */
+double __obsolete_sincos(double* pf2, double parm)
 {
   return IEEEDPSincos(pf2, parm);
+}
+
+void sincos(double x, double *sinx, double *cosx)
+{
+  *sinx = IEEEDPSincos(cosx, x);
 }
 
 /* GRRRR Commodore does it the other way round... */
@@ -149,10 +161,21 @@ const double cos(double x)
   return value;
 }
 
-double sincos(double* pf2, double parm)
+double __obsolete_sincos(double* pf2, double parm)
 {
   *pf2 = cos(parm);
   return sin(parm);
+}
+
+void sincos(double x, double *sinx, double *cosx)
+{
+  double s, c;
+
+  __asm ("fsincos%.x %2,%1:%0"
+	 : "=f" (s), "=f" (c)
+	 : "f" (x));
+  *sinx = s;
+  *cosx = c;
 }
 
 const double tan(double x)

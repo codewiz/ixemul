@@ -277,6 +277,18 @@ AF_UNIX / AF_LOCAL SOCK_STREAM
     Datagram sockets are not supported, and connection timeouts are not
     implemented.
 
+Mathematical functions
+======================
+
+sincos()
+    Computes sine and cosine of an angle in radians using the GNU-compatible
+    interface found in glibc, newlib, libnix and clib2:
+
+        void sincos(double x, double *sinx, double *cosx);
+
+    FPU builds use fsincos, while non-FPU builds use IEEEDPSincos().
+    The legacy interface is retained as __obsolete_sincos() at vector 298
+    for binary compatibility. The new interface uses vector 659.
 
 Mathematical header additions
 =============================

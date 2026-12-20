@@ -48,7 +48,12 @@ static char rcsid[] = "$NetBSD: gets.c,v 1.7 1995/02/02 02:09:57 jtc Exp $";
 
 #include <stdio.h>
 
+/* 2026-12-19: AmigaOS binutils 2.39.0.241223-114644 crashes
+ * when linking the gets warning symbol. Keep the warning by default.
+ */
+#ifndef IX_SKIP_GETS_LINK_WARNING
 __warn_references(gets, "warning: this program uses gets(), which is unsafe.");
+#endif
 
 char *
 gets(buf)

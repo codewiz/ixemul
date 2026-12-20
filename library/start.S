@@ -18,6 +18,18 @@
  *  Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
+/*
+ * start.S,v
+ *
+ * Revision 1.1  2026/12/20  ChatGPT modifications (JJ)
+ *
+ *  Test the return value of ix_open() explicitly in _libOpen().
+ *  Do not rely on condition codes left by the C function, since
+ *  adjusting the stack pointer does not update them.
+ *  Prevent incorrect library open-count updates.
+ *  Remove the obsolete lseekw reference.
+ */
+
 #define START
 #include <ixemul.h>
 #include "version.h"
@@ -57,10 +69,10 @@ idString:
    .even
 
 Init:
-   .long   IXBASE_SIZEOF	
-   .long   funcTable	
-   .long   dataTable     
-   .long   _initRoutine  
+   .long   IXBASE_SIZEOF
+   .long   funcTable
+   .long   dataTable
+   .long   _initRoutine
 
 
 funcTable:
@@ -201,6 +213,7 @@ _libOpen:
    pea	   a6@
    jsr	   _ix_open
    addqw   #4,sp
+   tstl    d0
    beq     OpenFailed
 
    rts
