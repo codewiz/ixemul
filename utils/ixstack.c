@@ -1,4 +1,9 @@
 /*
+ * Revision 1.4  2026/12/22  ChatGPT modifications (JJ)
+ *  - Include <stddef.h> before defining _SIZE_T with GCC 3 and later.
+ *    Prevent the historical guard from suppressing GCC's size_t typedef.
+ *    Preserve the GCC 2.x path.
+ *
  * Revision 1.3.1  2026/04/29  JJ, Copilot
  *  - Added MAP_FAILED fallback definition for ixemul builds.
  *  - Replaced multi-character constants 'StCk'/'sTcK' with 32-bit literals
@@ -18,7 +23,12 @@
  */
 
 #define UTILITY_TAGITEM_H
+#if defined(__GNUC__) && (__GNUC__ >= 3)
+#include <stddef.h>
+#endif
+#ifndef _SIZE_T
 #define _SIZE_T
+#endif
 #define __AMIGA_TYPES__
 
 #include <sys/fcntl.h>

@@ -1,5 +1,9 @@
 2026-12-22  Jörgen Johansson
 
+	* utils/ixstack.c: Include <stddef.h> before defining
+	_SIZE_T to prevent suppression of the size_t declaration
+	with modern GCC. Preserve GCC 2.x compatibility.
+
 	* string/bcopy.c (bcopy): Align the destination to a 4-byte
 	boundary on the 68060 for copies larger than 16 bytes.
 	Copy up to three bytes at the start of a forward copy or
