@@ -33,6 +33,18 @@
  *	@(#)varargs.h	5.3 (Berkeley) 4/3/91
  */
 
+/*
+ * Revision 1.1  2026/12/22  ChatGPT modifications (JJ)
+ *
+ *  Defer to the compiler-provided varargs.h for GCC 3 and later.
+ *  Retain the historical varargs interface for GCC 2.x and other
+ *  compilers; modern GCC may reject this obsolete interface.
+ */
+
+#if defined(__GNUC__) && (__GNUC__ >= 3)
+#include_next <varargs.h>
+#else
+
 #ifndef _VARARGS_H_
 #define	_VARARGS_H_
 
@@ -46,3 +58,5 @@
 	ap = (char *)&va_alist
 
 #endif /* !_VARARGS_H_ */
+
+#endif /* GCC version */

@@ -25,6 +25,12 @@
  *  Revision 1.1  1992/05/14  19:55:40  mwild
  *  Initial revision
  *
+ * Revision 1.1.1.4  2026/12/21  Bernie Innocenti / ChatGPT modifications (JJ)
+ *
+ * Store per-process resource limits for getrlimit() (PR #8).
+ * Reject negative limits and a soft limit greater than the hard limit.
+ * Preserve the existing ABI; stored limits are not enforced.
+ *
  * Revision 1.1.1.3  2026/12/14  Bernie Innocenti
  *
  * Match the setrlimit() definition with its const-qualified
@@ -49,20 +55,22 @@
 #include <sys/time.h>
 #include <sys/resource.h>
 
-/* just - after some validity-checks - always return OK.. it would
- * be suicidial if it really changed ANY parameters.. */
+/* Store resource limits for getrlimit(). AmigaOS does not enforce
+ * these stored limits. */
 
 int
 setrlimit(int resource, const struct rlimit *rlp)
 {
   usetup;
 
-  if (!rlp || resource < 0 || resource >= RLIM_NLIMITS)
+  if (!rlp || resource < 0 || resource >= RLIM_NLIMITS
+      || rlp->rlim_cur < 0 || rlp->rlim_cur > rlp->rlim_max)
     {
       errno = EINVAL;
       KPRINTF (("&errno = %lx, errno = %ld\n", &errno, errno));
       return -1;
     }
 
+  u.u_rlimit[resource] = *rlp;
   return 0;
 }

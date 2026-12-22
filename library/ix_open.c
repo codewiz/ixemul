@@ -22,6 +22,11 @@
 /*
  * ix_open.c,v
  *
+ * Revision 1.6  2026/12/21  Bernie Innocenti
+ *
+ *    Initialize per-process resource limits to RLIM_INFINITY (PR #8).
+ *    The existing vfork() block copy already inherits these limits.
+ *
  * Revision 1.5  2026/12/03  Bernie Innocenti
  *
  *    Use setuser() to install and restore the task user pointer
@@ -108,6 +113,14 @@ ix_open (struct ixemul_base *ixbase)
       /* bzero is safe, ie. doesn't need to reference struct user */
       bzero (tmp, sizeof (struct user) + a4_size);
       ix_u = (struct user *)(tmp + a4_size);
+
+      /* Default to unlimited resources until setrlimit() sets them. */
+      {
+        int i;
+
+        for (i = 0; i < RLIM_NLIMITS; i++)
+          ix_u->u_rlimit[i].rlim_cur = ix_u->u_rlimit[i].rlim_max = RLIM_INFINITY;
+      }
 
       /* remember old state */
       ix_u->u_otask_flags = me->tc_Flags;

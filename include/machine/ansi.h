@@ -42,6 +42,13 @@
  */
 
 /*
+ * Revision 1.5  2026/12/22  ChatGPT modifications (JJ)
+ *
+ *  Obtain size_t from the compiler stddef.h with GCC 3 and later.
+ *  Do not expose _BSD_SIZE_T_ as a type macro on that path: GCC
+ *  uses it as a typedef guard, while legacy BSD headers consume it
+ *  as a type. Preserve the GCC 2.x definitions and other ABI types.
+ *
  * Revision 1.4  2026/12/05  ChatGPT modifications (JJ)
  *
  *  Restore the legacy BSD wchar_t and ptrdiff_t type macros for
@@ -83,7 +90,15 @@
 #define _BSD_PTRDIFF_T_ int
 #endif
 #endif
+#if defined(__GNUC__) && (__GNUC__ >= 3)
+/* Request only size_t. GCC's _BSD_SIZE_T_ guard is not a type macro.
+ * The persistent _GCC_SIZE_T guard remains defined by GCC. */
+#define __need_size_t
+#include <stddef.h>
+#undef _BSD_SIZE_T_
+#else
 #define	_BSD_SIZE_T_	unsigned long		/* sizeof() */
+#endif
 #define	_BSD_SSIZE_T_	int			/* byte count or error */
 #define	_BSD_TIME_T_	long			/* time() */
 #if defined(__GNUC__) && (__GNUC__ >= 3)

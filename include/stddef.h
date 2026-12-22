@@ -36,6 +36,12 @@
  */
 
 /*
+ * Revision 1.4  2026/12/22  ChatGPT modifications (JJ)
+ *
+ *  Use the compiler-provided stddef.h for GCC 3 and later.
+ *  Preserve partial __need_* inclusions by delegating before the
+ *  legacy include guard. Retain the GCC 2.x implementation unchanged.
+ *
  * Revision 1.3  2026/12/05  ChatGPT modifications (JJ)
  *
  *  Restore GCC 2.x compatibility with legacy BSD type macros for
@@ -50,6 +56,10 @@
  *  Fix ptrdiff_t definition for GCC 2.95.3 and newer GCC
  *  versions without conflicting with compiler headers.
  */
+
+#if defined(__GNUC__) && (__GNUC__ >= 3)
+#include_next <stddef.h>
+#else
 
 #ifndef _STDDEF_H_
 #define _STDDEF_H_
@@ -114,3 +124,5 @@ typedef int wchar_t;
 #define	offsetof(type, member)	((size_t)(&((type *)0)->member))
 
 #endif /* _STDDEF_H_ */
+
+#endif /* GCC version */

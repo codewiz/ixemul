@@ -33,9 +33,23 @@
  *	@(#)stdarg.h	5.6 (Berkeley) 4/3/91
  */
 
+/*
+ * Revision 1.1  2026/12/22  ChatGPT modifications (JJ)
+ *
+ *  Use the compiler-provided stdarg.h for GCC 3 and later.
+ *  Preserve the legacy implementation for GCC 2.x and other compilers.
+ *  Allow GCC to handle partial __need___va_list inclusions.
+ */
+
+#if defined(__GNUC__) && (__GNUC__ >= 3)
+#include_next <stdarg.h>
+#else
+
 #ifndef _STDARG_H
 #define	_STDARG_H
 
 #include <machine/stdarg.h>
 
 #endif /* !_STDARG_H */
+
+#endif /* GCC version */

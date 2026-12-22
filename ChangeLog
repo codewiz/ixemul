@@ -1,3 +1,58 @@
+2026-12-22  Jörgen Johansson
+
+	* string/bcopy.c (bcopy): Align the destination to a 4-byte
+	boundary on the 68060 for copies larger than 16 bytes.
+	Copy up to three bytes at the start of a forward copy or
+	at the end of a backward copy before entering the existing
+	longword loop. This also applies to memmove(), which calls
+	bcopy().
+
+	* include/stdarg.h, include/machine/stdarg.h: Use compiler-
+	provided variadic argument handling for GCC 3 and later.
+	Preserve the legacy GCC 2.x implementation.
+
+	* include/stddef.h, include/machine/ansi.h: Delegate standard
+	type definitions to modern GCC. Resolve conflicts involving
+	size_t and legacy BSD typedef guards. Preserve partial
+	header inclusion and GCC 2.x compatibility.
+
+	* include/float.h, include/machine/float.h: Use compiler-
+	provided floating-point characteristics for modern GCC.
+	Retain legacy constants and nonstandard compatibility macros.
+
+	* include/varargs.h: Defer to the compiler-provided header
+	for GCC 3 and later. Preserve the legacy GCC 2.x interface.
+
+	* library/ioctl.c: Restore the standard variadic argument
+	handling from revision 1.2, retaining va_end(). Remove
+	compiler-specific handling now provided by stdarg.h.
+
+	* include/math-68881.h: Correct FPCR handling in ceil(),
+	floor() and rint(). Avoid undefined integer conversions
+	in pow(). Improve special-value handling in atan2(), pow(),
+	logb(), frexp() and modf(). Scale hypot() operands to avoid
+	intermediate overflow and underflow. Correct rounding
+	boundaries in round() and roundf(). Add an include guard.
+	Preserve the existing inline function interface.
+
+2026-12-21  Jörgen Johansson
+
+	* library/getrlimit.c: Return stored per-process resource
+	limits. Cap both RLIMIT_STACK limits at the actual task
+	stack size.
+
+	* library/setrlimit.c: Store per-process resource limits.
+	Reject negative limits and soft limits exceeding the hard
+	limit. Preserve the existing ABI and non-enforcement
+	semantics.
+
+	* library/ix_open.c: Initialize all per-process resource
+	limits to RLIM_INFINITY. Preserve resource limit inheritance
+	through the existing vfork() implementation.
+
+	Contributed by Bernie Innocenti (PR #8), with additional
+	negative-limit validation in setrlimit().
+
 2026-12-20  Jörgen Johansson
 
 	* library/ioctl.c (ioctl): Use GCC built-in variadic argument

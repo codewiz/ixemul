@@ -33,8 +33,20 @@
  *	@(#)float.h	7.1 (Berkeley) 5/8/90
  */
 
+/*
+ * Revision 1.1  2026/12/22  ChatGPT modifications (JJ)
+ *
+ *  Obtain standard floating-point characteristics from GCC 3 and later.
+ *  Preserve the original constants for older compilers, and retain the
+ *  nonstandard compatibility macros for all builds.
+ */
+
 #ifndef _MACHINE_FLOAT_H
 #define _MACHINE_FLOAT_H
+
+#if defined(__GNUC__) && (__GNUC__ >= 3)
+#include <float.h>
+#else
 
 #define FLT_RADIX	2		/* b */
 #define FLT_ROUNDS	1		/* FP addition rounds to nearest */
@@ -69,6 +81,8 @@
 #define LDBL_MAX_EXP	1024
 #define LDBL_MAX	1.7976931348623157E+308L
 #define LDBL_MAX_10_EXP	308
+
+#endif /* GCC version */
 
 /* C++ support */
 #define MAXFLOAT	FLT_MAX

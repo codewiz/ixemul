@@ -35,6 +35,18 @@
  *	@(#)stdarg.h	8.1 (Berkeley) 6/10/93
  */
 
+/*
+ * Revision 1.1  2026/12/22  ChatGPT modifications (JJ)
+ *
+ *  Route direct inclusions to the compiler stdarg.h for GCC 3 and later.
+ *  Preserve the original m68k stack-based macros for GCC 2.x and other
+ *  compilers. Leave partial-inclusion handling to the compiler header.
+ */
+
+#if defined(__GNUC__) && (__GNUC__ >= 3)
+#include <stdarg.h>
+#else
+
 #ifndef _M68K_STDARG_H_
 #define	_M68K_STDARG_H_
 
@@ -62,3 +74,5 @@ typedef _BSD_VA_LIST_	va_list;
 #define	va_end(ap)	((void) 0)
 
 #endif /* !_M68K_STDARG_H_ */
+
+#endif /* GCC version */

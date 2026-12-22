@@ -22,6 +22,13 @@
  */
 
 /*
+ * Revision 1.4  2026/12/22  ChatGPT modifications (JJ)
+ *
+ *   Align the destination to a longword boundary on the 68060
+ *   before copying blocks longer than 16 bytes. Copy a byte or
+ *   word as needed at the start of a forward copy or the end of
+ *   a backward copy. Deduct those bytes before the existing loop.
+ *
  * Revision 1.3  2026/10/20  ChatGPT modifications (JJ)
  *
  *   Optimized small-block handling in the 68020/68030, 68040 and 68060
@@ -77,7 +84,8 @@
  *      when src/dst share modulo-4 alignment; 4-longword unroll.
  *
  * 68060:
- *      060 routine; no byte-alignment pre-pass; 8-longword unroll.
+ *      060 routine; aligns the destination for copies over 16 bytes;
+ *      8-longword unroll.
  *
  * All variants:
  *      - overlap-safe, like memmove
@@ -133,7 +141,7 @@
  *
  * Notes:
  *      - 68060-only
- *      - intentionally does not byte-align before longword copies
+ *      - aligns the destination for copies over 16 bytes
  *      - uses 8-longword unrolled loops for large blocks
  *      - uses only caller-saved registers: d0/d1/a0/a1
  */
@@ -156,6 +164,22 @@ asm("
 .forward:
         cmpl    #4,d1                /* 1-3 bytes: use byte loop */
         blo     .f_small
+
+        cmpl    #16,d1
+        bls     .f_lw_entry
+
+        movl    a1,d0                /* destination alignment */
+        btst    #0,d0
+        beq     .f_align_word
+        movb    a0@+,a1@+
+        subql   #1,d1
+
+.f_align_word:
+        movl    a1,d0
+        btst    #1,d0
+        beq     .f_lw_entry
+        movw    a0@+,a1@+
+        subql   #2,d1
 
 .f_lw_entry:
         movl    d1,d0
@@ -219,6 +243,22 @@ asm("
 
         cmpl    #4,d1                /* 1-3 bytes: use byte loop */
         blo     .b_small
+
+        cmpl    #16,d1
+        bls     .b_lw_entry
+
+        movl    a1,d0                /* destination alignment */
+        btst    #0,d0
+        beq     .b_align_word
+        movb    a0@-,a1@-
+        subql   #1,d1
+
+.b_align_word:
+        movl    a1,d0
+        btst    #1,d0
+        beq     .b_lw_entry
+        movw    a0@-,a1@-
+        subql   #2,d1
 
 .b_lw_entry:
         movl    d1,d0

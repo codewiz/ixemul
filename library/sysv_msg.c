@@ -19,10 +19,19 @@
  * This software is provided ``AS IS'' without any warranties of any kind.
  */
 
+ /*
+ * Revision 1.1  2026/12/22  ChatGPT modifications (JJ)
+ *
+ *  Include <string.h> to provide the memcpy() prototype and
+ *  prevent implicit function declaration warnings when compiling
+ *  with -fno-builtin. No functional changes.
+ */
+
 #define _KERNEL
 #include <ixemul.h>
 #include <sys/msg.h>
 #include <time.h>
+#include <string.h>
 
 #define MSG_DEBUG
 #undef MSG_DEBUG_OK
