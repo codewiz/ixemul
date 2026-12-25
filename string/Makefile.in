@@ -33,7 +33,7 @@ AR = @AR@
 # I *love* GNU make!
 define catenate
 /bin/echo -n creating $@...
-/bin/echo -e "$(^:%=#include \"%\"\n)" >$@
+printf '#include "%s"\n' $^ >$@
 /bin/echo done
 endef
 
