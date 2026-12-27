@@ -31,6 +31,13 @@ posix_memalign()
     directly, preserves the caller's errno value, and leaves *memptr unchanged
     on failure.
 
+aligned_alloc()
+    Aligned-memory allocation implemented in libc.a on top of malloc() and
+    memalign(). Invalid alignments return NULL with EINVAL; unsupported
+    sizes and alignments return NULL with ENOMEM. The returned pointer can
+    be passed to free() or realloc(). Size handling is the same as
+    memalign(): size need not be a multiple of alignment.
+
 
 Stdio extensions
 ================

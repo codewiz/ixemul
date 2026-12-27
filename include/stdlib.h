@@ -149,6 +149,7 @@ char	*getenv __P((const char *));
 long	 labs __P((long));
 ldiv_t	 ldiv __P((long, long));
 void	*malloc __P((size_t));
+void	*aligned_alloc __P((size_t, size_t));
 void	 qsort __P((void *, size_t, size_t,
 	    int (*)(const void *, const void *)));
 int	 rand __P((void));
